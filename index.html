@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>论文指导系统 ThesisDB · 数据库实验作业</title>
+<style>
+  :root{
+    --ink:#16202c; --sub:#5b6b7c; --line:#dfe5ec; --bg:#f6f8fa; --card:#fff;
+    --accent:#1f6feb; --accent-soft:#e8f0fe; --ok:#1a7f37; --ok-soft:#e6f4ea;
+    --code-bg:#0f1720; --code-ink:#dbe4ee; --mono:"Cascadia Mono","JetBrains Mono",Consolas,"Courier New",monospace;
+    --sans:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;
+       -webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .hero{background:linear-gradient(135deg,#0f2027,#203a43 55%,#2c5364);color:#eaf2f8;padding:44px 0 34px}
+  .wrap{width:min(1180px,calc(100% - 48px));margin:0 auto}
+  .kicker{margin:0 0 8px;font-size:13px;letter-spacing:.16em;color:#8fb3c9;text-transform:uppercase}
+  .hero h1{margin:0;font-size:32px;letter-spacing:.5px;font-weight:700}
+  .hero .sub{margin:8px 0 20px;color:#a9c2d3;font-size:15px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip-m{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#dcebf5;
+          padding:5px 12px;border-radius:999px;font-size:12.5px}
+  .chip-m b{color:#fff;font-weight:600}
+  .chip-m.ok{background:rgba(46,160,67,.22);border-color:rgba(80,200,110,.45);color:#c9f2d4}
+
+  .layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start;
+          width:min(1180px,calc(100% - 48px));margin:26px auto 60px}
+  aside{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto;
+        background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  aside .toc-title{font-size:12px;letter-spacing:.14em;color:var(--sub);margin:2px 0 10px;text-transform:uppercase}
+  .toc-sec{margin-bottom:6px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+  .toc-sec:last-child{border:0}
+  .toc-main{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:7px;
+            font-weight:600;color:var(--ink);font-size:14px}
+  .toc-main em{font-style:normal;font-size:11.5px;color:var(--sub);background:var(--bg);
+               border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+  .toc-main:hover{background:var(--accent-soft);text-decoration:none}
+  .toc-sub{display:block;padding:3px 8px 3px 16px;font-size:13px;color:var(--sub);border-radius:6px;
+           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toc-sub b{color:var(--accent);font-weight:600;margin-right:6px;font-variant-numeric:tabular-nums}
+  .toc-sub:hover{background:var(--bg);color:var(--ink);text-decoration:none}
+
+  main{min-width:0}
+  .sec{margin-bottom:34px}
+  .sec-hd{margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid var(--ink);display:flex;
+          justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .sec-hd h2{margin:0;font-size:21px}
+  .sec-meta{display:flex;gap:6px;flex-wrap:wrap}
+  .sec-meta span{font-size:12px;color:var(--sub);background:#eef2f6;border:1px solid var(--line);
+                 border-radius:999px;padding:2px 9px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;
+        margin-bottom:18px;box-shadow:0 1px 2px rgba(16,32,48,.04)}
+  .card-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .qno{font-family:var(--mono);font-size:13px;font-weight:700;color:#fff;background:var(--ink);
+       border-radius:7px;padding:3px 9px;font-variant-numeric:tabular-nums}
+  .card-hd h3{margin:0;font-size:16.5px;font-weight:600;flex:1 1 320px}
+  .chip{font-size:12px;color:#8a5a00;background:#fff6e5;border:1px solid #f0dcb4;border-radius:999px;padding:2px 9px}
+  .ok{font-size:12px;color:var(--ok);background:var(--ok-soft);border:1px solid #c3e6cd;
+      border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .ok::before{content:"●";margin-right:5px;font-size:9px;vertical-align:1px}
+
+  .sqlbox{background:var(--code-bg);border-radius:10px;overflow:auto;max-height:520px}
+  .sqlbox pre{margin:0;padding:16px 18px;font-family:var(--mono);font-size:12.8px;line-height:1.65;
+              color:var(--code-ink);tab-size:4}
+  .sqlbox code{font-family:inherit}
+  .k{color:#79c0ff;font-weight:600}      /* keyword */
+  .s{color:#a5d6a7}                      /* string */
+  .n{color:#ffab70}                      /* number */
+  .c{color:#7d8b9a;font-style:italic}    /* comment */
+
+  .out{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .out-hd{display:flex;justify-content:space-between;align-items:center;background:#eef2f6;
+          padding:7px 14px;font-size:12.5px;color:var(--sub);font-weight:600}
+  .out-hd .src{font-family:var(--mono);font-weight:400;font-size:11.5px;color:#8b97a4}
+  .result-body{background:#fcfdfe;padding:12px 14px;overflow:auto}
+  .result-body table{border-collapse:collapse;font-size:13px;min-width:50%}
+  .result-body th,.result-body td{border:1px solid #d6dde6;padding:6px 11px;text-align:left;
+                                  vertical-align:top}
+  .result-body th{background:#e9eff6;font-weight:600;white-space:nowrap}
+  .result-body td{white-space:pre-wrap;word-break:break-word;max-width:760px}
+  .result-body tr:nth-child(even) td{background:#f8fafc}
+  .result-body .pass{margin:0;color:var(--ok);font-size:13px}
+  .result-body .pass::before{content:"✓";margin-right:7px;font-weight:700}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:22px}
+  .panel h2{margin:0 0 12px;font-size:18px}
+  .panel h3{margin:18px 0 8px;font-size:15px}
+  table.sum{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.sum th,table.sum td{border:1px solid var(--line);padding:7px 11px;text-align:left}
+  table.sum th{background:#eef2f6}
+  table.sum td.num,table.sum th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .ok-c{color:var(--ok);font-weight:600}
+  .files{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .files li{display:flex;gap:10px;align-items:baseline;font-size:13.5px}
+  .files li a{font-family:var(--mono);font-size:13px}
+  .files li span{color:var(--sub);font-size:12.5px}
+  .note{background:#fff9e8;border:1px solid #f0e0b8;border-radius:10px;padding:12px 16px;
+        font-size:13.5px;color:#6a5320;margin:12px 0 0}
+  .note b{color:#4a3a12}
+  footer{border-top:1px solid var(--line);background:#fff;padding:22px 0 40px;color:var(--sub);font-size:13px}
+  @media (max-width:900px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    aside{position:static;max-height:none}
+    .hero h1{font-size:25px}
+  }
+  @media print{
+    aside,.hero{display:none}
+    .layout{display:block;width:100%}
+    .card{break-inside:avoid;box-shadow:none}
+    .sqlbox{max-height:none}
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">数据库原理与应用 · 实验作业</p>
+    <h1>论文指导系统 ThesisDB</h1>
+    <p class="sub">建库建表 · 主外键与约束 · 数据更新与删除 · 数据查询 · 视图与存储过程</p>
+    <div class="chips">
+      <span class="chip-m">数据库 <b>8.0.28 (MySQL Community Server - GPL)</b></span>
+      <span class="chip-m">字符集 <b>utf8mb4</b></span>
+      <span class="chip-m">满分 <b>100</b></span>
+      <span class="chip-m">题块 <b>16</b></span>
+      <span class="chip-m ok">真实执行 <b>16/16</b> 通过</span>
+      <span class="chip-m">生成于 <b>2026-12-12 12:33:04</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="toc-title">目录</div>
+    <div class="toc-sec">
+    <a class="toc-main" href="#q1-1"><span>一、数据库操作</span><em>5 分</em></a>
+    <a class="toc-sub" href="#q1-1"><b>1.1</b>创建数据库 ThesisDB 并设为当前数据库</a>
+  </div>
+<div class="toc-sec">
+    <a class="toc-main" href="#q2-0"><span>二、数据表操作</span><em>35 分</em></a>
+    <a class="toc-sub" href="#q2-0"><b>2.0</b>清理旧表</a>
+<a class="toc-sub" href="#q2-1"><b>2.1</b>创建学生表 Student</a>
+<a class="toc-sub" href="#q2-2"><b>2.2</b>创建导师表 Tutor</a>
+<a class="toc-sub" href="#q2-3"><b>2.3</b>创建论文指导表 Guidance</a>
+<a class="toc-sub" href="#q2-4"><b>2.4</b>建索引 idx_sdept 与增加 Temail 列</a>
+  </div>
+<div class="toc-sec">
+    <a class="toc-main" href="#q3-1"><span>三、数据更新与删除</span><em>10 分</em></a>
+    <a class="toc-sub" href="#q3-1"><b>3.1</b>向三张表插入测试数据</a>
+<a class="toc-sub" href="#q3-2"><b>3.2</b>修改职称、填充空成绩、删除无指导记录的指定班级学生</a>
+  </div>
+<div class="toc-sec">
+    <a class="toc-main" href="#q4-1"><span>四、数据查询</span><em>30 分</em></a>
+    <a class="toc-sub" href="#q4-1"><b>4.1</b>查询所有女生的学号、姓名与所在院系，按学号升序</a>
+<a class="toc-sub" href="#q4-2"><b>4.2</b>查询职称为“教授”或“副教授”的导师编号、姓名与所属院系</a>
+<a class="toc-sub" href="#q4-3"><b>4.3</b>查询每位学生的学号、姓名、论文题目及其指导导师姓名</a>
+<a class="toc-sub" href="#q4-4"><b>4.4</b>统计各位导师指导的学生人数</a>
+<a class="toc-sub" href="#q4-5"><b>4.5</b>查询指导成绩高于全部指导记录平均成绩的论文题目、学生姓名与成绩</a>
+<a class="toc-sub" href="#q4-6"><b>4.6</b>查询尚未分配论文指导导师的学生学号与姓名</a>
+  </div>
+<div class="toc-sec">
+    <a class="toc-main" href="#q5-1"><span>五、视图及存储过程</span><em>20 分</em></a>
+    <a class="toc-sub" href="#q5-1"><b>5.1</b>创建视图 V_Thesis，并查询指导成绩不低于 85 分的记录</a>
+<a class="toc-sub" href="#q5-2"><b>5.2</b>创建存储过程 Proc_Advisor 并按导师编号查询</a>
+  </div>
+  </aside>
+
+  <main>
+    <div class="panel">
+      <h2>作业概览</h2>
+      <p style="margin:0 0 12px;color:var(--sub);font-size:13.5px">
+        本页所有“运行结果”均为下列 SQL 在真实的 <b>MySQL 8.0.28</b> 实例上执行后直接抓取，
+        不是手写预期结果。执行流程：先 <code>DROP DATABASE</code> 重置，再按题号顺序完整跑一遍。
+      </p>
+      <table class="sum">
+        <thead><tr><th>题号</th><th>课程目标</th><th class="num">分值</th><th class="num">题块</th><th class="num">执行成功</th></tr></thead>
+        <tbody><tr><td>一、数据库操作</td><td>课程目标 1</td><td class="num">5</td><td class="num">1</td><td class="num ok-c">1</td></tr>
+<tr><td>二、数据表操作</td><td>课程目标 2</td><td class="num">35</td><td class="num">5</td><td class="num ok-c">5</td></tr>
+<tr><td>三、数据更新与删除</td><td>课程目标 3</td><td class="num">10</td><td class="num">2</td><td class="num ok-c">2</td></tr>
+<tr><td>四、数据查询</td><td>课程目标 3</td><td class="num">30</td><td class="num">6</td><td class="num ok-c">6</td></tr>
+<tr><td>五、视图及存储过程</td><td>课程目标 4</td><td class="num">20</td><td class="num">2</td><td class="num ok-c">2</td></tr>
+          <tr><td><b>合计</b></td><td>—</td><td class="num"><b>100</b></td><td class="num">16</td><td class="num ok-c">16</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <b>关于你在 40(1).sql 里写的那两条语句</b>：字段名应为 <code>Ttitle</code>（不是 <code>Title</code>），
+        语句之间用分号分隔即可——<code>GO</code> 是 SQL Server / SSMS 的批处理分隔符，MySQL 不认，
+        会在 <code>GO</code> 处报语法错误。已按 MySQL 语法重写在第三题。
+      </div>
+    </div>
+<section class="sec" id="sec-0">
+  <div class="sec-hd">
+    <h2>一、数据库操作</h2>
+    <div class="sec-meta"><span>课程目标 1</span><span>5 分</span><span>1 题</span><span>建库与字符集</span></div>
+  </div>
+<article class="card" id="q1-1">
+  <header class="card-hd">
+    <span class="qno">1.1</span>
+    <h3>创建数据库 ThesisDB 并设为当前数据库</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- (1) 创建名为 ThesisDB 的实验数据库
+--     显式指定字符集：三张表都要存中文（姓名、院系、论文题目），
+--     不指定会跟随服务器默认值，换一台机器可能出现乱码。
+--     这里只固定字符集、不固定排序规则（COLLATE）：排序规则交给服务器默认值，
+--     这样“连接默认排序规则”和“表列排序规则”始终一致。
+--     （若在 MySQL 8 上把库定成 utf8mb4_general_ci，而客户端连接用的是
+--      utf8mb4_0900_ai_ci，第五题存储过程里 p_tno 与 Tno 比较会报
+--      ERROR 1267 Illegal mix of collations。）
+CREATE DATABASE IF NOT EXISTS ThesisDB
+    DEFAULT CHARACTER SET utf8mb4;
+
+-- (2) 将 ThesisDB 设为当前使用的数据库
+USE ThesisDB;
+
+-- (3) 确认结果
+SELECT DATABASE()               AS 当前数据库,
+       @@version                AS MySQL版本,
+       @@character_set_database AS 数据库字符集,
+       @@collation_database     AS 排序规则;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 01_database.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>当前数据库</TH><TH>MySQL版本</TH><TH>数据库字符集</TH><TH>排序规则</TH></TR><TR><TD>thesisdb</TD><TD>8.0.28</TD><TD>utf8mb4</TD><TD>utf8mb4_0900_ai_ci</TD></TR></TABLE></div>
+  </div>
+</article>
+</section>
+<section class="sec" id="sec-1">
+  <div class="sec-hd">
+    <h2>二、数据表操作</h2>
+    <div class="sec-meta"><span>课程目标 2</span><span>35 分</span><span>5 题</span><span>三张表 / 主外键 / 索引 / 改表</span></div>
+  </div>
+<article class="card" id="q2-0">
+  <header class="card-hd">
+    <span class="qno">2.0</span>
+    <h3>清理旧表（保证脚本可反复运行）</h3>
+    <span class="chip">准备</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">DROP TABLE IF EXISTS Guidance;
+DROP TABLE IF EXISTS Student;
+DROP TABLE IF EXISTS Tutor;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 02_tables.sql</span></div>
+    <div class="result-body"><p class="pass">语句执行成功，无结果集返回。</p></div>
+  </div>
+</article>
+<article class="card" id="q2-1">
+  <header class="card-hd">
+    <span class="qno">2.1</span>
+    <h3>创建学生表 Student（Sno 主键、Sname 非空、Ssex 只能取“男/女”）</h3>
+    <span class="chip">10分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">CREATE TABLE Student (
+    Sno    CHAR(10)    NOT NULL COMMENT '学号',
+    Sname  VARCHAR(20) NOT NULL COMMENT '姓名',
+    Ssex   CHAR(2)     NULL     COMMENT '性别',
+    Sage   INT         NULL     COMMENT '年龄',
+    Sdept  VARCHAR(30) NULL     COMMENT '所在院系',
+    Sclass VARCHAR(20) NULL     COMMENT '班级',
+    PRIMARY KEY (Sno),
+    -- 用 CHECK 约束把取值限定在两个值，比只在应用层判断更可靠
+    CONSTRAINT ck_student_sex CHECK (Ssex IN ('男','女'))
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COMMENT = '学生表';
+
+-- 运行结果：查看实际建表语句
+SHOW CREATE TABLE Student;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 02_tables.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>Table</TH><TH>Create Table</TH></TR><TR><TD>Student</TD><TD>CREATE TABLE `student` (
+  `Sno` char(10) NOT NULL COMMENT '学号',
+  `Sname` varchar(20) NOT NULL COMMENT '姓名',
+  `Ssex` char(2) DEFAULT NULL COMMENT '性别',
+  `Sage` int DEFAULT NULL COMMENT '年龄',
+  `Sdept` varchar(30) DEFAULT NULL COMMENT '所在院系',
+  `Sclass` varchar(20) DEFAULT NULL COMMENT '班级',
+  PRIMARY KEY (`Sno`),
+  CONSTRAINT `ck_student_sex` CHECK ((`Ssex` in (_utf8mb4'男',_utf8mb4'女')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='学生表'</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q2-2">
+  <header class="card-hd">
+    <span class="qno">2.2</span>
+    <h3>创建导师表 Tutor（Tno 主键、Tname 非空、Ttitle 默认“讲师”）</h3>
+    <span class="chip">8分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">CREATE TABLE Tutor (
+    Tno    CHAR(6)     NOT NULL COMMENT '导师编号',
+    Tname  VARCHAR(20) NOT NULL COMMENT '姓名',
+    Ttitle VARCHAR(20) NULL DEFAULT '讲师' COMMENT '职称',
+    Tdept  VARCHAR(30) NULL COMMENT '所属院系',
+    Ttel   VARCHAR(15) NULL COMMENT '联系电话',
+    PRIMARY KEY (Tno)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COMMENT = '导师表';
+
+SHOW CREATE TABLE Tutor;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 02_tables.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>Table</TH><TH>Create Table</TH></TR><TR><TD>Tutor</TD><TD>CREATE TABLE `tutor` (
+  `Tno` char(6) NOT NULL COMMENT '导师编号',
+  `Tname` varchar(20) NOT NULL COMMENT '姓名',
+  `Ttitle` varchar(20) DEFAULT '讲师' COMMENT '职称',
+  `Tdept` varchar(30) DEFAULT NULL COMMENT '所属院系',
+  `Ttel` varchar(15) DEFAULT NULL COMMENT '联系电话',
+  PRIMARY KEY (`Tno`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='导师表'</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q2-3">
+  <header class="card-hd">
+    <span class="qno">2.3</span>
+    <h3>创建论文指导表 Guidance（联合主键 + 两个外键 + 成绩 0~100）</h3>
+    <span class="chip">12分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- 联合主键 (Sno,Tno) 保证“同一学生对同一导师只存一条记录”；
+-- 学生与导师的多对多关系由行数体现：一个学生可对应多个导师，
+-- 一个导师也可对应多个学生。
+CREATE TABLE Guidance (
+    Sno    CHAR(10)     NOT NULL COMMENT '学号',
+    Tno    CHAR(6)      NOT NULL COMMENT '导师编号',
+    Ptitle VARCHAR(60)  NULL     COMMENT '论文题目',
+    Pdate  DATE         NULL     COMMENT '立题日期',
+    Pscore DECIMAL(5,2) NULL     COMMENT '指导成绩',
+    PRIMARY KEY (Sno, Tno),
+    CONSTRAINT fk_guidance_student FOREIGN KEY (Sno)
+        REFERENCES Student (Sno),
+    CONSTRAINT fk_guidance_tutor FOREIGN KEY (Tno)
+        REFERENCES Tutor (Tno),
+    -- 成绩 0~100；NULL 表示尚未评分，不算违反约束
+    CONSTRAINT ck_guidance_score CHECK (Pscore BETWEEN 0 AND 100)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COMMENT = '论文指导表';
+
+SHOW CREATE TABLE Guidance;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 02_tables.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>Table</TH><TH>Create Table</TH></TR><TR><TD>Guidance</TD><TD>CREATE TABLE `guidance` (
+  `Sno` char(10) NOT NULL COMMENT '学号',
+  `Tno` char(6) NOT NULL COMMENT '导师编号',
+  `Ptitle` varchar(60) DEFAULT NULL COMMENT '论文题目',
+  `Pdate` date DEFAULT NULL COMMENT '立题日期',
+  `Pscore` decimal(5,2) DEFAULT NULL COMMENT '指导成绩',
+  PRIMARY KEY (`Sno`,`Tno`),
+  KEY `fk_guidance_tutor` (`Tno`),
+  CONSTRAINT `fk_guidance_student` FOREIGN KEY (`Sno`) REFERENCES `student` (`Sno`),
+  CONSTRAINT `fk_guidance_tutor` FOREIGN KEY (`Tno`) REFERENCES `tutor` (`Tno`),
+  CONSTRAINT `ck_guidance_score` CHECK ((`Pscore` between 0 and 100))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='论文指导表'</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q2-4">
+  <header class="card-hd">
+    <span class="qno">2.4</span>
+    <h3>建索引 idx_sdept 与增加 Temail 列</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- (1) 在 Student.Sdept 上创建普通索引 idx_sdept
+--     按院系筛选/统计是高频操作，建索引可避免全表扫描
+CREATE INDEX idx_sdept ON Student (Sdept);
+
+-- (2) Tutor 表增加一列 Temail，varchar(40)
+ALTER TABLE Tutor ADD COLUMN Temail VARCHAR(40) NULL COMMENT '电子邮箱';
+
+-- 运行结果
+SHOW INDEX FROM Student WHERE Key_name = 'idx_sdept';
+SHOW CREATE TABLE Tutor;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 02_tables.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>Table</TH><TH>Non_unique</TH><TH>Key_name</TH><TH>Seq_in_index</TH><TH>Column_name</TH><TH>Collation</TH><TH>Cardinality</TH><TH>Sub_part</TH><TH>Packed</TH><TH>Null</TH><TH>Index_type</TH><TH>Comment</TH><TH>Index_comment</TH><TH>Visible</TH><TH>Expression</TH></TR><TR><TD>student</TD><TD>1</TD><TD>idx_sdept</TD><TD>1</TD><TD>Sdept</TD><TD>A</TD><TD>0</TD><TD>NULL</TD><TD>NULL</TD><TD>YES</TD><TD>BTREE</TD><TD></TD><TD></TD><TD>YES</TD><TD>NULL</TD></TR></TABLE><TABLE BORDER=1><TR><TH>Table</TH><TH>Create Table</TH></TR><TR><TD>Tutor</TD><TD>CREATE TABLE `tutor` (
+  `Tno` char(6) NOT NULL COMMENT '导师编号',
+  `Tname` varchar(20) NOT NULL COMMENT '姓名',
+  `Ttitle` varchar(20) DEFAULT '讲师' COMMENT '职称',
+  `Tdept` varchar(30) DEFAULT NULL COMMENT '所属院系',
+  `Ttel` varchar(15) DEFAULT NULL COMMENT '联系电话',
+  `Temail` varchar(40) DEFAULT NULL COMMENT '电子邮箱',
+  PRIMARY KEY (`Tno`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='导师表'</TD></TR></TABLE></div>
+  </div>
+</article>
+</section>
+<section class="sec" id="sec-2">
+  <div class="sec-hd">
+    <h2>三、数据更新与删除</h2>
+    <div class="sec-meta"><span>课程目标 3</span><span>10 分</span><span>2 题</span><span>插入 / 更新 / 条件删除</span></div>
+  </div>
+<article class="card" id="q3-1">
+  <header class="card-hd">
+    <span class="qno">3.1</span>
+    <h3>向三张表插入测试数据（Student/Tutor 各 ≥2 条，Guidance ≥3 条）</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- (1) 学生表 5 条
+INSERT INTO Student (Sno, Sname, Ssex, Sage, Sdept, Sclass) VALUES
+    ('2024010001', '陈静', '女', 20, '计算机学院',   '计科2024-1'),
+    ('2024010002', '赵敏', '女', 21, '软件学院',     '软件2024-1'),
+    ('2024010003', '孙浩', '男', 20, '计算机学院',   '计科2024-3'),
+    ('2024010004', '周琳', '女', 19, '信息管理学院', '信管2024-1'),
+    ('2024010005', '吴磊', '男', 22, '软件学院',     '软件2024-2');
+
+-- (2) 导师表 4 条
+--     T0004 故意不安排学生，用于检验“含指导人数为 0 的导师”那一题
+INSERT INTO Tutor (Tno, Tname, Ttitle, Tdept, Ttel, Temail) VALUES
+    ('T0001', '张伟', '教授',   '计算机学院',   '13800001111', 'zhangwei@example.edu.cn'),
+    ('T0002', '李娜', '副教授', '软件学院',     '13800002222', 'lina@example.edu.cn'),
+    ('T0003', '王强', '讲师',   '计算机学院',   '13800003333', 'wangqiang@example.edu.cn'),
+    ('T0004', '刘洋', '教授',   '信息管理学院', '13800004444', 'liuyang@example.edu.cn');
+
+-- (3) 论文指导表 4 条
+--     陈静同时由 T0001、T0003 指导，体现学生与导师的多对多关系；
+--     赵敏那条 Pscore 留空，用于后面的“置为 60”
+INSERT INTO Guidance (Sno, Tno, Ptitle, Pdate, Pscore) VALUES
+    ('2024010001', 'T0001', '基于深度学习的图像超分辨率重建方法研究', '2024-09-10', 92.50),
+    ('2024010001', 'T0003', '多源异构数据融合的关键技术研究',         '2024-09-20', 88.00),
+    ('2024010002', 'T0002', '面向微服务架构的性能监控系统设计与实现', '2024-09-12', NULL),
+    ('2024010005', 'T0001', '基于区块链的科研数据共享平台关键技术研究', '2024-09-15', 78.00);
+
+-- (4) 运行结果核对
+SELECT 'Student'  AS 表名, COUNT(*) AS 记录数 FROM Student
+UNION ALL SELECT 'Tutor',    COUNT(*) FROM Tutor
+UNION ALL SELECT 'Guidance', COUNT(*) FROM Guidance;
+
+SELECT * FROM Guidance ORDER BY Sno, Tno;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 03_data_update.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>表名</TH><TH>记录数</TH></TR><TR><TD>Student</TD><TD>5</TD></TR><TR><TD>Tutor</TD><TD>4</TD></TR><TR><TD>Guidance</TD><TD>4</TD></TR></TABLE><TABLE BORDER=1><TR><TH>Sno</TH><TH>Tno</TH><TH>Ptitle</TH><TH>Pdate</TH><TH>Pscore</TH></TR><TR><TD>2024010001</TD><TD>T0001</TD><TD>基于深度学习的图像超分辨率重建方法研究</TD><TD>2024-09-10</TD><TD>92.50</TD></TR><TR><TD>2024010001</TD><TD>T0003</TD><TD>多源异构数据融合的关键技术研究</TD><TD>2024-09-20</TD><TD>88.00</TD></TR><TR><TD>2024010002</TD><TD>T0002</TD><TD>面向微服务架构的性能监控系统设计与实现</TD><TD>2024-09-12</TD><TD>NULL</TD></TR><TR><TD>2024010005</TD><TD>T0001</TD><TD>基于区块链的科研数据共享平台关键技术研究</TD><TD>2024-09-15</TD><TD>78.00</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q3-2">
+  <header class="card-hd">
+    <span class="qno">3.2</span>
+    <h3>修改职称、填充空成绩、删除无指导记录的指定班级学生</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- (1) 将导师编号为 T0003 的导师职称修改为“副教授”
+SELECT Tno, Tname, Ttitle AS 修改前职称 FROM Tutor WHERE Tno = 'T0003';
+
+UPDATE Tutor
+   SET Ttitle = '副教授'
+ WHERE Tno = 'T0003';
+
+SELECT Tno, Tname, Ttitle AS 修改后职称 FROM Tutor WHERE Tno = 'T0003';
+
+-- (2) 将 Guidance 表中 Pscore 为空的记录统一置为 60
+SELECT Sno, Tno, Pscore AS 修改前成绩 FROM Guidance WHERE Pscore IS NULL;
+
+UPDATE Guidance
+   SET Pscore = 60
+ WHERE Pscore IS NULL;
+
+SELECT Sno, Tno, Pscore AS 修改后成绩 FROM Guidance WHERE Tno = 'T0002';
+
+-- (3) 删除班级为“计科2024-3”且尚无指导记录的学生
+--     两个条件必须同时满足：有指导记录的学生即使在该班也不能删（外键约束）
+SELECT Sno, Sname, Sclass FROM Student WHERE Sclass = '计科2024-3';
+
+DELETE FROM Student
+ WHERE Sclass = '计科2024-3'
+   -- 相关子查询：该学生在 Guidance 中一条记录都没有
+   AND NOT EXISTS (SELECT 1 FROM Guidance g WHERE g.Sno = Student.Sno);
+
+-- 等价写法（MySQL 多表删除）：
+-- DELETE s FROM Student s LEFT JOIN Guidance g ON g.Sno = s.Sno
+--  WHERE s.Sclass = '计科2024-3' AND g.Sno IS NULL;
+
+-- 运行结果：该班已无记录，其余学生不受影响
+SELECT Sno, Sname, Sclass FROM Student WHERE Sclass = '计科2024-3';
+SELECT COUNT(*) AS 剩余学生数 FROM Student;
+SELECT Sno, Sname, Sclass FROM Student ORDER BY Sno;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 03_data_update.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>Tno</TH><TH>Tname</TH><TH>修改前职称</TH></TR><TR><TD>T0003</TD><TD>王强</TD><TD>讲师</TD></TR></TABLE><TABLE BORDER=1><TR><TH>Tno</TH><TH>Tname</TH><TH>修改后职称</TH></TR><TR><TD>T0003</TD><TD>王强</TD><TD>副教授</TD></TR></TABLE><TABLE BORDER=1><TR><TH>Sno</TH><TH>Tno</TH><TH>修改前成绩</TH></TR><TR><TD>2024010002</TD><TD>T0002</TD><TD>NULL</TD></TR></TABLE><TABLE BORDER=1><TR><TH>Sno</TH><TH>Tno</TH><TH>修改后成绩</TH></TR><TR><TD>2024010002</TD><TD>T0002</TD><TD>60.00</TD></TR></TABLE><TABLE BORDER=1><TR><TH>Sno</TH><TH>Sname</TH><TH>Sclass</TH></TR><TR><TD>2024010003</TD><TD>孙浩</TD><TD>计科2024-3</TD></TR></TABLE><TABLE BORDER=1><TR><TH>剩余学生数</TH></TR><TR><TD>4</TD></TR></TABLE><TABLE BORDER=1><TR><TH>Sno</TH><TH>Sname</TH><TH>Sclass</TH></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>计科2024-1</TD></TR><TR><TD>2024010002</TD><TD>赵敏</TD><TD>软件2024-1</TD></TR><TR><TD>2024010004</TD><TD>周琳</TD><TD>信管2024-1</TD></TR><TR><TD>2024010005</TD><TD>吴磊</TD><TD>软件2024-2</TD></TR></TABLE></div>
+  </div>
+</article>
+</section>
+<section class="sec" id="sec-3">
+  <div class="sec-hd">
+    <h2>四、数据查询</h2>
+    <div class="sec-meta"><span>课程目标 3</span><span>30 分</span><span>6 题</span><span>单表 / 多表 / 分组 / 子查询</span></div>
+  </div>
+<article class="card" id="q4-1">
+  <header class="card-hd">
+    <span class="qno">4.1</span>
+    <h3>查询所有女生的学号、姓名与所在院系，按学号升序</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">SELECT Sno AS 学号, Sname AS 姓名, Sdept AS 所在院系
+  FROM Student
+ WHERE Ssex = '女'
+ ORDER BY Sno ASC;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 04_queries.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>学号</TH><TH>姓名</TH><TH>所在院系</TH></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>计算机学院</TD></TR><TR><TD>2024010002</TD><TD>赵敏</TD><TD>软件学院</TD></TR><TR><TD>2024010004</TD><TD>周琳</TD><TD>信息管理学院</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q4-2">
+  <header class="card-hd">
+    <span class="qno">4.2</span>
+    <h3>查询职称为“教授”或“副教授”的导师编号、姓名与所属院系</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- IN 等价于两个 OR 条件的并集，写法更简洁
+SELECT Tno AS 导师编号, Tname AS 姓名, Tdept AS 所属院系
+  FROM Tutor
+ WHERE Ttitle IN ('教授', '副教授')
+ ORDER BY Tno;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 04_queries.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>导师编号</TH><TH>姓名</TH><TH>所属院系</TH></TR><TR><TD>T0001</TD><TD>张伟</TD><TD>计算机学院</TD></TR><TR><TD>T0002</TD><TD>李娜</TD><TD>软件学院</TD></TR><TR><TD>T0003</TD><TD>王强</TD><TD>计算机学院</TD></TR><TR><TD>T0004</TD><TD>刘洋</TD><TD>信息管理学院</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q4-3">
+  <header class="card-hd">
+    <span class="qno">4.3</span>
+    <h3>查询每位学生的学号、姓名、论文题目及其指导导师姓名（三表连接）</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">SELECT s.Sno    AS 学号,
+       s.Sname  AS 姓名,
+       g.Ptitle AS 论文题目,
+       t.Tname  AS 导师姓名
+  FROM Student  s
+  JOIN Guidance g ON g.Sno = s.Sno
+  JOIN Tutor    t ON t.Tno = g.Tno
+ ORDER BY s.Sno, t.Tno;
+
+-- 说明：若要连“还没有导师的学生”一起列出，把两个 JOIN 换成 LEFT JOIN，
+--       导师姓名会是 NULL。本题要求的是“有指导记录的对应关系”，用内连接。</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 04_queries.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>学号</TH><TH>姓名</TH><TH>论文题目</TH><TH>导师姓名</TH></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>基于深度学习的图像超分辨率重建方法研究</TD><TD>张伟</TD></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>多源异构数据融合的关键技术研究</TD><TD>王强</TD></TR><TR><TD>2024010002</TD><TD>赵敏</TD><TD>面向微服务架构的性能监控系统设计与实现</TD><TD>李娜</TD></TR><TR><TD>2024010005</TD><TD>吴磊</TD><TD>基于区块链的科研数据共享平台关键技术研究</TD><TD>张伟</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q4-4">
+  <header class="card-hd">
+    <span class="qno">4.4</span>
+    <h3>统计各位导师指导的学生人数（含 0 人），按人数降序</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- 必须用 LEFT JOIN：内连接会把 T0004 这种没有学生的导师过滤掉
+SELECT t.Tno          AS 导师编号,
+       t.Tname        AS 姓名,
+       COUNT(g.Sno)   AS 指导人数
+  FROM Tutor    t
+  LEFT JOIN Guidance g ON g.Tno = t.Tno
+ GROUP BY t.Tno, t.Tname
+ ORDER BY 指导人数 DESC, t.Tno ASC;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 04_queries.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>导师编号</TH><TH>姓名</TH><TH>指导人数</TH></TR><TR><TD>T0001</TD><TD>张伟</TD><TD>2</TD></TR><TR><TD>T0002</TD><TD>李娜</TD><TD>1</TD></TR><TR><TD>T0003</TD><TD>王强</TD><TD>1</TD></TR><TR><TD>T0004</TD><TD>刘洋</TD><TD>0</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q4-5">
+  <header class="card-hd">
+    <span class="qno">4.5</span>
+    <h3>查询指导成绩高于全部指导记录平均成绩的论文题目、学生姓名与成绩</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- 标量子查询先算出全局平均分，再与外层每一行比较
+SELECT g.Ptitle AS 论文题目,
+       s.Sname  AS 学生姓名,
+       g.Pscore AS 指导成绩
+  FROM Guidance g
+  JOIN Student  s ON s.Sno = g.Sno
+ WHERE g.Pscore &gt; (SELECT AVG(Pscore) FROM Guidance)
+ ORDER BY g.Pscore DESC;
+
+-- 运行结果：顺便显示平均值，便于核对
+SELECT ROUND(AVG(Pscore), 2) AS 全部指导记录平均成绩 FROM Guidance;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 04_queries.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>论文题目</TH><TH>学生姓名</TH><TH>指导成绩</TH></TR><TR><TD>基于深度学习的图像超分辨率重建方法研究</TD><TD>陈静</TD><TD>92.50</TD></TR><TR><TD>多源异构数据融合的关键技术研究</TD><TD>陈静</TD><TD>88.00</TD></TR></TABLE><TABLE BORDER=1><TR><TH>全部指导记录平均成绩</TH></TR><TR><TD>79.63</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q4-6">
+  <header class="card-hd">
+    <span class="qno">4.6</span>
+    <h3>查询尚未分配论文指导导师的学生学号与姓名</h3>
+    <span class="chip">5分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- 方案一：NOT EXISTS（推荐，语义最直白，且能正确处理 NULL）
+SELECT Sno AS 学号, Sname AS 姓名
+  FROM Student s
+ WHERE NOT EXISTS (SELECT 1 FROM Guidance g WHERE g.Sno = s.Sno)
+ ORDER BY Sno;
+
+-- 方案二（等价写法）：LEFT JOIN ... IS NULL
+-- SELECT s.Sno, s.Sname FROM Student s
+--   LEFT JOIN Guidance g ON g.Sno = s.Sno
+--  WHERE g.Sno IS NULL;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 04_queries.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>学号</TH><TH>姓名</TH></TR><TR><TD>2024010004</TD><TD>周琳</TD></TR></TABLE></div>
+  </div>
+</article>
+</section>
+<section class="sec" id="sec-4">
+  <div class="sec-hd">
+    <h2>五、视图及存储过程</h2>
+    <div class="sec-meta"><span>课程目标 4</span><span>20 分</span><span>2 题</span><span>视图 + 带参存储过程</span></div>
+  </div>
+<article class="card" id="q5-1">
+  <header class="card-hd">
+    <span class="qno">5.1</span>
+    <h3>创建视图 V_Thesis，并查询指导成绩不低于 85 分的记录</h3>
+    <span class="chip">10分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">-- 视图把三张表的连接结果固化下来，查询时不必重复写 JOIN。
+-- 用 OR REPLACE 便于脚本重复运行。
+CREATE OR REPLACE VIEW V_Thesis AS
+SELECT s.Sno    AS Sno,      -- 学号
+       s.Sname  AS Sname,    -- 姓名
+       g.Ptitle AS Ptitle,   -- 论文题目
+       t.Tname  AS Tname,    -- 导师姓名
+       g.Pscore AS Pscore    -- 指导成绩
+  FROM Student  s
+  JOIN Guidance g ON g.Sno = s.Sno
+  JOIN Tutor    t ON t.Tno = g.Tno;
+
+-- 查看视图结构与全部数据
+SHOW CREATE VIEW V_Thesis;
+SELECT * FROM V_Thesis ORDER BY Sno;
+
+-- 基于视图查询指导成绩不低于 85 分的记录
+SELECT Sno AS 学号, Sname AS 姓名, Ptitle AS 论文题目, Tname AS 导师姓名, Pscore AS 指导成绩
+  FROM V_Thesis
+ WHERE Pscore &gt;= 85
+ ORDER BY Pscore DESC;</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 05_view_proc.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>View</TH><TH>Create View</TH><TH>character_set_client</TH><TH>collation_connection</TH></TR><TR><TD>v_thesis</TD><TD>CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `v_thesis` AS select `s`.`Sno` AS `Sno`,`s`.`Sname` AS `Sname`,`g`.`Ptitle` AS `Ptitle`,`t`.`Tname` AS `Tname`,`g`.`Pscore` AS `Pscore` from ((`student` `s` join `guidance` `g` on((`g`.`Sno` = `s`.`Sno`))) join `tutor` `t` on((`t`.`Tno` = `g`.`Tno`)))</TD><TD>utf8mb4</TD><TD>utf8mb4_0900_ai_ci</TD></TR></TABLE><TABLE BORDER=1><TR><TH>Sno</TH><TH>Sname</TH><TH>Ptitle</TH><TH>Tname</TH><TH>Pscore</TH></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>基于深度学习的图像超分辨率重建方法研究</TD><TD>张伟</TD><TD>92.50</TD></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>多源异构数据融合的关键技术研究</TD><TD>王强</TD><TD>88.00</TD></TR><TR><TD>2024010002</TD><TD>赵敏</TD><TD>面向微服务架构的性能监控系统设计与实现</TD><TD>李娜</TD><TD>60.00</TD></TR><TR><TD>2024010005</TD><TD>吴磊</TD><TD>基于区块链的科研数据共享平台关键技术研究</TD><TD>张伟</TD><TD>78.00</TD></TR></TABLE><TABLE BORDER=1><TR><TH>学号</TH><TH>姓名</TH><TH>论文题目</TH><TH>导师姓名</TH><TH>指导成绩</TH></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>基于深度学习的图像超分辨率重建方法研究</TD><TD>张伟</TD><TD>92.50</TD></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>多源异构数据融合的关键技术研究</TD><TD>王强</TD><TD>88.00</TD></TR></TABLE></div>
+  </div>
+</article>
+<article class="card" id="q5-2">
+  <header class="card-hd">
+    <span class="qno">5.2</span>
+    <h3>创建存储过程 Proc_Advisor 并按导师编号查询</h3>
+    <span class="chip">10分</span>
+    <span class="ok" title="在本机 MySQL 8.0 上执行成功">执行成功</span>
+  </header>
+  <div class="sqlbox"><pre><code class="sql">DROP PROCEDURE IF EXISTS Proc_Advisor;
+
+DELIMITER $$
+CREATE PROCEDURE Proc_Advisor(IN p_tno CHAR(6))
+BEGIN
+    -- 输入导师编号，返回该导师所指导学生的学号、姓名与论文题目
+    SELECT s.Sno    AS 学号,
+           s.Sname  AS 姓名,
+           g.Ptitle AS 论文题目
+      FROM Guidance g
+      JOIN Student  s ON s.Sno = g.Sno
+     WHERE g.Tno = p_tno
+     ORDER BY s.Sno;
+END$$
+DELIMITER ;
+
+-- 查看存储过程定义
+SHOW CREATE PROCEDURE Proc_Advisor;
+
+-- 调用：查询导师 T0001 指导的学生
+CALL Proc_Advisor('T0001');</code></pre></div>
+  <div class="out">
+    <div class="out-hd">运行结果 <span class="src">mysql &gt; 05_view_proc.sql</span></div>
+    <div class="result-body"><TABLE BORDER=1><TR><TH>Procedure</TH><TH>sql_mode</TH><TH>Create Procedure</TH><TH>character_set_client</TH><TH>collation_connection</TH><TH>Database Collation</TH></TR><TR><TD>Proc_Advisor</TD><TD>ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION</TD><TD>CREATE DEFINER=`root`@`localhost` PROCEDURE `Proc_Advisor`(IN p_tno CHAR(6))
+BEGIN
+    
+    SELECT s.Sno    AS 学号,
+           s.Sname  AS 姓名,
+           g.Ptitle AS 论文题目
+      FROM Guidance g
+      JOIN Student  s ON s.Sno = g.Sno
+     WHERE g.Tno = p_tno
+     ORDER BY s.Sno;
+END</TD><TD>utf8mb4</TD><TD>utf8mb4_0900_ai_ci</TD><TD>utf8mb4_0900_ai_ci</TD></TR></TABLE><TABLE BORDER=1><TR><TH>学号</TH><TH>姓名</TH><TH>论文题目</TH></TR><TR><TD>2024010001</TD><TD>陈静</TD><TD>基于深度学习的图像超分辨率重建方法研究</TD></TR><TR><TD>2024010005</TD><TD>吴磊</TD><TD>基于区块链的科研数据共享平台关键技术研究</TD></TR></TABLE></div>
+  </div>
+</article>
+</section>
+
+    <div class="panel">
+      <h2>设计要点</h2>
+
+      <h3>1. 三张表的关系</h3>
+      <p style="margin:0;color:var(--sub);font-size:13.5px">
+        <code>Student</code> 与 <code>Tutor</code> 是多对多：一个学生可以有多位导师，一位导师也带多名学生。
+        多对多不能只在两张表里加字段解决，必须引入 <code>Guidance</code> 作为联系表，
+        并用 <code>(Sno, Tno)</code> 联合主键保证“同一学生对同一导师只有一条记录”。
+      </p>
+
+      <h3>2. 约束都放在数据库层</h3>
+      <p style="margin:0;color:var(--sub);font-size:13.5px">
+        <code>Ssex IN ('男','女')</code>、<code>Pscore BETWEEN 0 AND 100</code> 用 CHECK 约束；
+        参照完整性交给外键。这样无论从命令行、Navicat 还是程序写入，非法数据都进不去。
+      </p>
+
+      <h3>3. 三个容易错的查询</h3>
+      <p style="margin:0;color:var(--sub);font-size:13.5px">
+        <b>统计含 0 人</b>必须用 <code>LEFT JOIN</code>——内连接会把 <code>T0004</code> 这种没有学生的导师整行丢掉；
+        <b>高于平均分</b>要先用标量子查询算出全局平均（79.63），再逐行比较，不能直接写 <code>&gt; AVG(Pscore)</code>；
+        <b>没有导师的学生</b>用 <code>NOT EXISTS</code>，比 <code>NOT IN</code> 更安全（子查询里出现 NULL 时
+        <code>NOT IN</code> 会返回空集）。
+      </p>
+
+      <h3>4. 踩到的一个真实坑：排序规则冲突</h3>
+      <p style="margin:0;color:var(--sub);font-size:13.5px">
+        最初建库时写了 <code>DEFAULT COLLATE utf8mb4_general_ci</code>，而 MySQL 8 客户端连接的默认排序规则是
+        <code>utf8mb4_0900_ai_ci</code>，第五题存储过程的参数继承连接的排序规则，去和 <code>Guidance.Tno</code>
+        比较就报 <code>ERROR 1267 Illegal mix of collations</code>。解决办法是只固定字符集、不固定排序规则，
+        让库、表、连接三者用同一套默认值。
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2>提交文件</h2>
+      <ul class="files">
+        <li><a href="sql/01_database.sql" download>01_database.sql</a><span>建库与字符集</span></li>
+<li><a href="sql/02_tables.sql" download>02_tables.sql</a><span>三张表 / 主外键 / 索引 / 改表</span></li>
+<li><a href="sql/03_data_update.sql" download>03_data_update.sql</a><span>插入 / 更新 / 条件删除</span></li>
+<li><a href="sql/04_queries.sql" download>04_queries.sql</a><span>单表 / 多表 / 分组 / 子查询</span></li>
+<li><a href="sql/05_view_proc.sql" download>05_view_proc.sql</a><span>视图 + 带参存储过程</span></li>
+        <li><a href="run/运行结果.txt" download>run/运行结果.txt</a><span>逐题执行日志（含每条 SQL 与真实输出）</span></li>
+        <li><a href="run/results.json" download>run/results.json</a><span>结构化执行结果，本页由它生成</span></li>
+        <li><a href="01_作业报告.md" download>01_作业报告.md</a><span>题解说明（可直接打印交作业）</span></li>
+        <li><a href="00_提交说明.md" download>00_提交说明.md</a><span>访问地址、环境与复现步骤</span></li>
+        <li><a href="sql/00_一键执行.sql" download>sql/00_一键执行.sql</a><span>一把跑完全部五题</span></li>
+      </ul>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    数据库原理与应用 · 论文指导系统 ThesisDB —— 页面由 <code>run/results.json</code> 自动生成，
+    SQL 脚本见 <code>sql/</code> 目录。
+  </div>
+</footer>
+
+<script>
+(function () {
+  var KEYWORDS = ('SELECT,FROM,WHERE,GROUP,BY,ORDER,HAVING,JOIN,LEFT,RIGHT,INNER,OUTER,ON,AS,AND,OR,NOT,IN,' +
+    'IS,NULL,CREATE,DATABASE,TABLE,VIEW,PROCEDURE,INDEX,INSERT,INTO,VALUES,UPDATE,SET,DELETE,DROP,ALTER,' +
+    'PRIMARY,KEY,FOREIGN,REFERENCES,CONSTRAINT,CHECK,DEFAULT,ENGINE,CHARSET,COLLATE,CHARACTER,COMMENT,' +
+    'INT,CHAR,VARCHAR,DATE,DECIMAL,DESCRIBE,SHOW,USE,CALL,EXISTS,COUNT,AVG,SUM,MAX,MIN,ROUND,GROUP_CONCAT,' +
+    'BEGIN,END,IF,ELSE,DECLARE,LIKE,BETWEEN,ASC,DESC,UNION,ALL,DISTINCT,IN,OUT,REPLACE,CASCADE')
+    .split(',').reduce(function (a, k) { a[k] = 1; return a; }, {});
+
+  function paint(node) {
+    var src = node.textContent, out = '', i = 0;
+    var re = /(--[^\n]*)|(\/\*[\s\S]*?\*\/)|('(?:[^']|'')*')|("(?:[^"]|"")*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)/g;
+    var m;
+    while ((m = re.exec(src)) !== null) {
+      if (m.index > i) out += esc(src.slice(i, m.index));
+      if (m[1] || m[2]) out += '<span class="c">' + esc(m[0]) + '</span>';
+      else if (m[3] || m[4]) out += '<span class="s">' + esc(m[0]) + '</span>';
+      else if (m[5]) out += '<span class="n">' + esc(m[0]) + '</span>';
+      else if (m[6]) {
+        if (KEYWORDS[m[6].toUpperCase()]) out += '<span class="k">' + esc(m[0]) + '</span>';
+        else out += esc(m[0]);
+      }
+      i = m.index + m[0].length;
+    }
+    out += esc(src.slice(i));
+    node.innerHTML = out;
+  }
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  var nodes = document.querySelectorAll('code.sql');
+  for (var n = 0; n < nodes.length; n++) paint(nodes[n]);
+
+  // highlight the TOC entry of the section currently in view
+  var subs = document.querySelectorAll('.toc-sub');
+  var map = {};
+  for (var s = 0; s < subs.length; s++) map[subs[s].getAttribute('href').slice(1)] = subs[s];
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      var link = map[e.target.id];
+      if (!link) return;
+      if (e.isIntersecting) {
+        for (var k = 0; k < subs.length; k++) subs[k].classList.remove('active');
+        link.classList.add('active');
+        link.style.background = '#e8f0fe';
+      } else {
+        link.style.background = '';
+      }
+    });
+  }, { rootMargin: '-10% 0px -70% 0px' });
+  for (var id in map) { var el = document.getElementById(id); if (el) obs.observe(el); }
+})();
+</script>
+</body>
+</html>
